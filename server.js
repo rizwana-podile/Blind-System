@@ -104,4 +104,8 @@ function start(port = DEFAULT_PORT) {
   });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start, MIME_TYPES };
