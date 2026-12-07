@@ -44,7 +44,13 @@ function createServer() {
     if (pathname === '/') pathname = '/index.html';
 
     const safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
-    let targetPath = path.join(PUBLIC_DIR, safePath);
+    const publicRoot = path.resolve(PUBLIC_DIR);
+    let targetPath = path.resolve(publicRoot, '.' + (safePath.startsWith(path.sep) || safePath.startsWith('/') ? safePath : path.sep + safePath));
+    if (targetPath !== publicRoot && !targetPath.startsWith(publicRoot + path.sep)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('403 Forbidden');
+      return;
+    }
 
     fs.stat(targetPath, (err, stats) => {
       if (err) {
@@ -55,6 +61,11 @@ function createServer() {
 
       if (stats.isDirectory()) {
         targetPath = path.join(targetPath, 'index.html');
+        if (!fs.existsSync(targetPath)) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('404 Not Found');
+          return;
+        }
       }
 
       const ext = path.extname(targetPath).toLowerCase();
@@ -104,4 +115,8 @@ function start(port = DEFAULT_PORT) {
   });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start };
