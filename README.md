@@ -78,3 +78,30 @@ For details, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - [Local Developer Setup](SETUP.md)
 - [Roadmap & Milestones](ROADMAP.md)
 - [Contribution Guidelines](CONTRIBUTING.md)
+
+---
+
+## Interactive Web Platform (`web/`)
+
+In addition to the Android Kotlin modules (`app/`, `core/`, `feature/`), this repository includes a browser-based User & Family Dual Assistive Platform served by `server.js`:
+
+- **Start the Web Server**:
+  ```bash
+  npm start
+  # Default: http://localhost:3000 (override via PORT environment variable)
+  ```
+- **Dashboard Modes**: Switch between **User Dashboard** (`layout-single`), **Family Dashboard** (`layout-family`), and side-by-side **Dual View** (`layout-dual`) from the top navigation bar.
+- **Assistive Modules**:
+  - **Navigate** (`panel-navigate`): Compass heading simulation, turn-by-turn walking guidance, and location announcements.
+  - **Camera** (`panel-camera`): Live webcam object detection (COCO-SSD when available) with adaptive simulation presets and voice note replay.
+  - **Read** (`panel-reader`): Sample OCR document reader with Web Speech API play, pause, repeat, and stop controls.
+  - **Nearby** (`panel-nearby`): Category-filtered amenity lookup and walking route steps.
+  - **Safety** (`panel-safety`): 5-second guarded SOS countdown broadcast and consent-based location sharing toggle.
+  - **Record** (`panel-memos`): `MediaRecorder` audio capture with synthesized WAV fallback and caregiver dispatch.
+- **Keyboard Shortcuts**:
+  - `Space` (outside text inputs/controls): Opens the interactive Voice Assistant modal, or toggles recording while on the **Record** panel.
+  - `Enter` inside `#input-family-msg`: Sends a spoken caregiver message to the user dashboard.
+- **Syntax Verification**:
+  ```bash
+  node --check server.js && node --check web/app.js
+  ```
