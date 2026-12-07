@@ -40,7 +40,14 @@ function createServer() {
     }
 
     const parsedUrl = new URL(req.url, 'http://localhost');
-    let pathname = decodeURIComponent(parsedUrl.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(parsedUrl.pathname);
+    } catch (_) {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('400 Bad Request');
+      return;
+    }
     if (pathname === '/') pathname = '/index.html';
 
     const safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
@@ -104,4 +111,8 @@ function start(port = DEFAULT_PORT) {
   });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start };
