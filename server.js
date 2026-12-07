@@ -40,6 +40,17 @@ function createServer() {
     }
 
     const parsedUrl = new URL(req.url, 'http://localhost');
+    if (parsedUrl.pathname === '/healthz') {
+      const payload = JSON.stringify({
+        status: 'ok',
+        service: 'sightguide-web',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString()
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) });
+      res.end(req.method === 'HEAD' ? undefined : payload);
+      return;
+    }
     let pathname = decodeURIComponent(parsedUrl.pathname);
     if (pathname === '/') pathname = '/index.html';
 
@@ -95,6 +106,13 @@ function start(port = DEFAULT_PORT) {
     }
   });
 
+  const shutdown = (signal) => {
+    console.log(`${signal} received. Closing SIGHTGUIDE server...`);
+    server.close(() => process.exit(0));
+  };
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+
   server.listen(port, '0.0.0.0', () => {
     console.log(`\n==================================================`);
     console.log(`  🦯 SIGHTGUIDE Web Application is running!`);
@@ -104,4 +122,8 @@ function start(port = DEFAULT_PORT) {
   });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start };
