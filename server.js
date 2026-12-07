@@ -26,6 +26,10 @@ function createServer() {
     // Enable basic CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(self), camera=(self)');
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -104,4 +108,8 @@ function start(port = DEFAULT_PORT) {
   });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start };
