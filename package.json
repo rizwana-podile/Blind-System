@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "description": "SIGHTGUIDE Assistive Smartphone Platform - Interactive Web Interface",
   "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "check": "node --check server.js && node --check web/app.js"
   },
   "keywords": [
     "accessibility",
