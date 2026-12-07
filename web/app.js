@@ -1,3 +1,15 @@
+function safeHtml(value) {
+  if (typeof window !== 'undefined' && window.SightGuideSanitize) {
+    return window.SightGuideSanitize.escapeHtml(value);
+  }
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
 /**
  * SIGHTGUIDE — User & Family Dual Assistive Platform
  * Enterprise Accessibility System with Live Object Detection, Turn-by-Turn Routing,
@@ -1571,11 +1583,11 @@ function renderAmenities(filterCategory = 'all') {
     card.innerHTML = `
       <div class="amenity-icon">${item.icon}</div>
       <div class="amenity-info">
-        <div class="amenity-name">${item.name}</div>
+        <div class="amenity-name">${safeHtml(item.name)}</div>
         <div class="amenity-meta">${item.distance} • ${item.walkingTime} • At ${item.clock}</div>
-        <div class="amenity-address">${item.address} • ${item.hours}</div>
+        <div class="amenity-address">${safeHtml(item.address)} • ${item.hours}</div>
       </div>
-      <button class="btn-acc-pill btn-primary-pill btn-view-route" data-id="${item.id}" aria-label="View walking route to ${item.name}">
+      <button class="btn-acc-pill btn-primary-pill btn-view-route" data-id="${item.id}" aria-label="View walking route to ${safeHtml(item.name)}">
         🧭 Route
       </button>
     `;
@@ -1848,7 +1860,7 @@ function renderRecordingsList() {
     item.innerHTML = `
       <span class="memo-icon">🎵</span>
       <div class="memo-info">
-        <span class="memo-title">${rec.title}</span>
+        <span class="memo-title">${safeHtml(rec.title)}</span>
         <span class="memo-time">${rec.time} • Duration: <strong>${rec.duration}</strong></span>
       </div>
       <div class="memo-actions-group">
@@ -1896,7 +1908,7 @@ function playRecordingAudio(id) {
   if (!rec) return;
 
   earcons.commandRecognized();
-  speak(`Playing ${rec.title}...`);
+  speak(`Playing ${safeHtml(rec.title)}...`);
 
   try {
     const audio = new Audio(rec.audioUrl);
