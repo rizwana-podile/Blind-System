@@ -1,0 +1,25 @@
+name: SIGHTGUIDE Web CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  web-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check Node.js server and web scripts
+        run: |
+          node --check server.js
+          node --check web/app.js
+      - name: Run web test suite if present
+        run: |
+          if [ -d tests ]; then
+            node --test tests/*.test.js
+          fi
