@@ -32,3 +32,15 @@ The testing suite consists of 4 distinct test layers:
 # Generate code coverage reports
 ./gradlew koverHtmlReport
 ```
+
+---
+
+## Web Server Verification
+
+The SIGHTGUIDE web interface (`server.js` + `web/`) can be syntax-checked and tested with Node.js:
+
+```bash
+node --check server.js
+node --check web/app.js
+node --test tests/*.test.js
+```
