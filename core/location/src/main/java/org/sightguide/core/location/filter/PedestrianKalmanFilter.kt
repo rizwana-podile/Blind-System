@@ -33,7 +33,11 @@ class PedestrianKalmanFilter(
         rawAccuracyMeters: Float,
         timeMillis: Long
     ): FilteredLocation {
-        val measurementAccuracy = rawAccuracyMeters.coerceAtLeast(1.0f).toDouble()
+        if (!rawLat.isFinite() || !rawLng.isFinite()) {
+            return FilteredLocation(lat, lng, if (variance >= 0.0) sqrt(variance).toFloat() else 0f)
+        }
+        val safeAccuracy = if (rawAccuracyMeters.isFinite()) rawAccuracyMeters else 1.0f
+        val measurementAccuracy = safeAccuracy.coerceAtLeast(1.0f).toDouble()
 
         if (variance < 0.0) {
             // First measurement initialization
@@ -41,11 +45,14 @@ class PedestrianKalmanFilter(
             lng = rawLng
             variance = measurementAccuracy * measurementAccuracy
             timestampMillis = timeMillis
-            return FilteredLocation(lat, lng, rawAccuracyMeters)
+            return FilteredLocation(lat, lng, measurementAccuracy.toFloat())
         }
 
-        val deltaSeconds = (timeMillis - timestampMillis).coerceAtLeast(0L) / 1000.0
-        timestampMillis = timeMillis
+        val deltaMillis = (timeMillis - timestampMillis).coerceAtLeast(0L)
+        if (timeMillis > timestampMillis) {
+            timestampMillis = timeMillis
+        }
+        val deltaSeconds = deltaMillis / 1000.0
 
         // 1. Time update (Prediction step): variance increases with time based on motion process noise
         if (deltaSeconds > 0.0) {
