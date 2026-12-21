@@ -1,5 +1,6 @@
 package org.sightguide.core.common.geometry
 
+import java.util.Locale
 import org.sightguide.core.common.model.Coordinates
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -26,7 +27,8 @@ object GeoUtils {
                 cos(Math.toRadians(from.latitude)) * cos(Math.toRadians(to.latitude)) *
                 sin(lonDistance / 2) * sin(lonDistance / 2)
 
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        val clampedA = a.coerceIn(0.0, 1.0)
+        val c = 2 * atan2(sqrt(clampedA), sqrt(1.0 - clampedA))
         return EARTH_RADIUS_METERS * c
     }
 
@@ -75,7 +77,7 @@ object GeoUtils {
      * Estimates remaining walking time in seconds based on distance in meters.
      */
     fun estimateWalkingDurationSeconds(distanceMeters: Double): Int {
-        if (distanceMeters <= 0.0) return 0
+        if (!distanceMeters.isFinite() || distanceMeters <= 0.0) return 0
         return (distanceMeters / AVERAGE_WALKING_SPEED_MPS).toInt()
     }
 
@@ -83,12 +85,13 @@ object GeoUtils {
      * Formats distance into accessible spoken text (e.g. "50 meters", "1.2 kilometers").
      */
     fun formatSpokenDistance(distanceMeters: Double): String {
+        if (!distanceMeters.isFinite() || distanceMeters < 0.0) return "Distance unavailable"
         return when {
             distanceMeters < 10.0 -> "Just ahead"
             distanceMeters < 1000.0 -> "${distanceMeters.toInt()} meters"
             else -> {
                 val km = distanceMeters / 1000.0
-                String.format("%.1f kilometers", km)
+                String.format(Locale.US, "%.1f kilometers", km)
             }
         }
     }
