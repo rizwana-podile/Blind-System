@@ -88,6 +88,8 @@ class HapticPatternManager(private val context: Context) {
     /**
      * Cancels any active ongoing vibration pattern.
      */
+    fun isVibratorAvailable(): Boolean = vibrator?.hasVibrator() == true
+
     fun cancel() {
         try {
             vibrator?.cancel()
@@ -97,6 +99,7 @@ class HapticPatternManager(private val context: Context) {
     }
 
     private fun playPattern(timings: LongArray, amplitudes: IntArray) {
+        if (timings.isEmpty() || timings.size != amplitudes.size) return
         val vib = vibrator ?: return
         if (!vib.hasVibrator()) return
 
