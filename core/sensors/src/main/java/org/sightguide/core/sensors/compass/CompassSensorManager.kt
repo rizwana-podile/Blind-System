@@ -66,10 +66,13 @@ class CompassSensorManager(context: Context) : SensorEventListener {
         sensorManager?.unregisterListener(this)
         hasGravity = false
         hasGeomagnetic = false
+        smoothedSin = 0.0
+        smoothedCos = 1.0
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event == null) return
+        if (event == null || event.values.size < 3) return
+        if (!event.values[0].isFinite() || !event.values[1].isFinite() || !event.values[2].isFinite()) return
 
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
@@ -116,7 +119,8 @@ class CompassSensorManager(context: Context) : SensorEventListener {
 
     private fun lowPass(input: FloatArray, output: FloatArray) {
         val alpha = 0.25f
-        for (i in input.indices) {
+        val limit = minOf(input.size, output.size)
+        for (i in 0 until limit) {
             output[i] = output[i] + alpha * (input[i] - output[i])
         }
     }
