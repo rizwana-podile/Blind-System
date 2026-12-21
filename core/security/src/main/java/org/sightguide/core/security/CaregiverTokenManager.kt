@@ -33,4 +33,30 @@ object CaregiverTokenManager {
         val hashBytes = digest.digest(payload.toByteArray(Charsets.UTF_8))
         return hashBytes.joinToString("") { "%02x".format(it) }
     }
+
+    /**
+     * Verifies a spoken/entered pairing code using constant-time byte comparison.
+     */
+    fun verifyPairingCode(expected: String, candidate: String): Boolean {
+        val normalizedExpected = expected.trim().uppercase()
+        val normalizedCandidate = candidate.trim().uppercase()
+        if (normalizedExpected.isEmpty() || normalizedCandidate.isEmpty()) return false
+        return MessageDigest.isEqual(
+            normalizedExpected.toByteArray(Charsets.UTF_8),
+            normalizedCandidate.toByteArray(Charsets.UTF_8)
+        )
+    }
+
+    /**
+     * Verifies a payload against an expected SHA-256 hex digest in constant time.
+     */
+    fun verifyHash(payload: String, expectedHexDigest: String): Boolean {
+        val normalizedExpected = expectedHexDigest.trim().lowercase()
+        if (normalizedExpected.length != 64) return false
+        val actual = calculateHash(payload)
+        return MessageDigest.isEqual(
+            actual.toByteArray(Charsets.UTF_8),
+            normalizedExpected.toByteArray(Charsets.UTF_8)
+        )
+    }
 }
