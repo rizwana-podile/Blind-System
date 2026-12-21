@@ -51,6 +51,22 @@ sealed interface AppResult<out T> {
         is Error -> this
         is Loading -> Loading
     }
+
+    inline fun <R> flatMap(transform: (T) -> AppResult<R>): AppResult<R> = when (this) {
+        is Success -> transform(data)
+        is Error -> this
+        is Loading -> Loading
+    }
+
+    inline fun <R> fold(
+        onSuccess: (T) -> R,
+        onError: (Error) -> R,
+        onLoading: () -> R
+    ): R = when (this) {
+        is Success -> onSuccess(data)
+        is Error -> onError(this)
+        is Loading -> onLoading()
+    }
 }
 
 enum class ErrorCode {
