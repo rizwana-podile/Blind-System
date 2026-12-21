@@ -11,8 +11,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  web-server-check:
+    name: Node.js Web Server Check & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check server.js
+        run: node --check server.js
+
+      - name: Run Node.js tests if present
+        run: |
+          if [ -d tests ] && [ -n "$(find tests -name '*.test.js')" ]; then
+            node --test tests/*.test.js
+          else
+            echo "::notice::No Node.js unit tests found under tests/."
+          fi
+
   build-and-test:
-    name: Build & Unit Test
+    name: Android Build & Unit Test
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -20,7 +44,18 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Check for Gradle Wrapper
+        id: check_gradlew
+        run: |
+          if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Gradle wrapper (gradlew / gradle/wrapper/gradle-wrapper.jar) is missing from this repository. Android Gradle validation, unit tests, and APK build were SKIPPED and have NOT been verified."
+          fi
+
       - name: Set up JDK 17
+        if: steps.check_gradlew.outputs.exists == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -28,19 +63,23 @@ jobs:
           cache: 'gradle'
 
       - name: Grant Execute Permission for Gradlew
-        run: chmod +x gradlew || true
+        if: steps.check_gradlew.outputs.exists == 'true'
+        run: chmod +x gradlew
 
       - name: Validate Gradle Wrapper
+        if: steps.check_gradlew.outputs.exists == 'true'
         uses: gradle/actions/wrapper-validation@v3
 
       - name: Run Unit Tests
-        run: ./gradlew test --stacktrace --continue || true
+        if: steps.check_gradlew.outputs.exists == 'true'
+        run: ./gradlew test --stacktrace --continue
 
       - name: Assemble Debug APK
-        run: ./gradlew assembleDebug --stacktrace || true
+        if: steps.check_gradlew.outputs.exists == 'true'
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload Test Results
-        if: always()
+        if: always() && steps.check_gradlew.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-results
