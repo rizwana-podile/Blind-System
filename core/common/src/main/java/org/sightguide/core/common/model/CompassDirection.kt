@@ -24,6 +24,7 @@ enum class CompassDirection(
          * Normalizes an azimuth angle (0..360) and returns the corresponding CompassDirection.
          */
         fun fromAzimuth(azimuthDegrees: Float): CompassDirection {
+            if (!azimuthDegrees.isFinite()) return NORTH
             val normalized = (azimuthDegrees % 360f + 360f) % 360f
             return when {
                 normalized >= 337.5f || normalized < 22.5f -> NORTH
