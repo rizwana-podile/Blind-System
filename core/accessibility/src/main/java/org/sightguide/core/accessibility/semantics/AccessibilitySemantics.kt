@@ -35,3 +35,9 @@ fun Modifier.accessibleAction(
         CustomAccessibilityAction(label = label, action = action)
     )
 }
+/**
+ * Marks a composable region as a polite live region for non-interrupting TalkBack updates.
+ */
+fun Modifier.politeLiveRegion(): Modifier = this.semantics {
+    liveRegion = LiveRegionMode.Polite
+}
