@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "check:server": "node --check server.js"
   },
   "keywords": [
     "accessibility",
@@ -15,5 +16,8 @@
     "low-vision"
   ],
   "author": "SIGHTGUIDE Team",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  }
 }
