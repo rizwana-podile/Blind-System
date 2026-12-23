@@ -479,7 +479,7 @@ function saveVoiceNoteFromSpeech(noteContent, originalSpoken) {
   const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const durationSec = 6;
   const durationStr = "00:06";
-  const audioUrl = createAudibleToneWavUrl(480, 4);
+  const audioUrl = createSyntheticToneAudioUrl(480, 4);
 
   const cleanTitle = noteContent.length > 25 ? noteContent.substring(0, 25) + '...' : noteContent;
 
@@ -1760,10 +1760,12 @@ function stopAudioRecording() {
   }
 }
 
-function createSyntheticToneAudioUrl(frequency = 440, durationSec = 3) {
+function createSyntheticToneWavBuffer(frequency = 440, durationSec = 3) {
+  const safeFreq = Number.isFinite(frequency) && frequency > 0 ? Math.min(Math.max(frequency, 80), 4000) : 440;
+  const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? Math.min(durationSec, 30) : 3;
   // Generates an audible 16-bit PCM WAV melodic chime for Ravi's voice notes
   const sampleRate = 22050;
-  const numSamples = sampleRate * durationSec;
+  const numSamples = Math.floor(sampleRate * safeDuration);
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
 
@@ -1792,20 +1794,25 @@ function createSyntheticToneAudioUrl(frequency = 440, durationSec = 3) {
   writeString(view, 36, 'data');
   view.setUint32(40, numSamples * 2, true);
 
-  // Write melodic chime harmonics with smooth envelope
+  // Write melodic chord harmonics anchored to the requested base frequency
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
     const env = Math.exp(-t * 0.9);
     const wave = (
-      Math.sin(2 * Math.PI * 523.25 * t) * 0.6 + // C5
-      Math.sin(2 * Math.PI * 659.25 * t) * 0.3 + // E5
-      Math.sin(2 * Math.PI * 783.99 * t) * 0.2    // G5
+      Math.sin(2 * Math.PI * safeFreq * t) * 0.6 +
+      Math.sin(2 * Math.PI * (safeFreq * 1.25) * t) * 0.3 +
+      Math.sin(2 * Math.PI * (safeFreq * 1.5) * t) * 0.2
     ) * env;
     const sample = Math.max(-1, Math.min(1, wave));
     view.setInt16(44 + i * 2, sample * 32767, true);
   }
 
-  const blob = new Blob([view], { type: 'audio/wav' });
+  return buffer;
+}
+
+function createSyntheticToneAudioUrl(frequency = 440, durationSec = 3) {
+  const buffer = createSyntheticToneWavBuffer(frequency, durationSec);
+  const blob = new Blob([buffer], { type: 'audio/wav' });
   return URL.createObjectURL(blob);
 }
 
@@ -1940,7 +1947,18 @@ function sendRecordingToFamily(id) {
 }
 
 function deleteRecording(id) {
+  const target = state.recordings.find(r => r.id === id);
   state.recordings = state.recordings.filter(r => r.id !== id);
+  if (
+    target &&
+    typeof target.audioUrl === 'string' &&
+    target.audioUrl.startsWith('blob:') &&
+    !state.familyReceivedVoiceNotes.some(note => note.audioUrl === target.audioUrl) &&
+    typeof URL !== 'undefined' &&
+    typeof URL.revokeObjectURL === 'function'
+  ) {
+    URL.revokeObjectURL(target.audioUrl);
+  }
   renderRecordingsList();
   speak("Recording deleted.");
 }
@@ -2411,7 +2429,8 @@ function setDashboardMode(mode) {
 /* ==========================================================================
    13. INITIALIZATION & EVENT LISTENERS
    ========================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
   // 1. Audio Auto-Play Unlock Banner
   const audioBanner = document.getElementById('audio-start-banner');
   const btnActivateAudio = document.getElementById('btn-activate-audio');
@@ -2717,3 +2736,13 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
 });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    createSyntheticToneWavBuffer,
+    createSyntheticToneAudioUrl,
+    deleteRecording,
+    state
+  };
+}
