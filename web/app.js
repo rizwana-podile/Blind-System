@@ -455,14 +455,18 @@ function openVoiceAssistantModal() {
   }
 }
 
-function closeVoiceAssistantModal() {
+function closeVoiceAssistantModal(restoreFocus = false) {
   const modal = document.getElementById('voice-input-modal');
+  const wasOpen = modal && !modal.classList.contains('hidden');
   if (modal) modal.classList.add('hidden');
   if (speechRecognizer && state.isVoiceListening) {
     try { speechRecognizer.stop(); } catch(e){}
   }
   state.isVoiceListening = false;
   updateVoiceHeroUI();
+  if (restoreFocus && wasOpen) {
+    document.getElementById('btn-user-voice')?.focus();
+  }
 }
 
 function toggleVoiceListening() {
@@ -2459,14 +2463,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 4. Voice Hero Button & Spacebar Shortcut
+  // 4. Voice Hero Button
   document.getElementById('btn-user-voice')?.addEventListener('click', toggleVoiceListening);
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') {
-      e.preventDefault();
-      toggleVoiceListening();
-    }
-  });
 
   // 5. User Feature Navigation Tiles
   document.querySelectorAll('.feat-tile').forEach(tile => {
@@ -2651,21 +2649,34 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 2500);
 
-  // Accessibility: Spacebar triggers voice recording or voice assistant for Ravi
+  // Accessibility: Spacebar triggers voice recording or voice assistant for Ravi, Escape closes modal
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-      e.preventDefault();
-      // If Ravi is in the Record panel (panel-memos), Spacebar toggles audio recording directly!
-      if (state.activeUserPanel === 'panel-memos') {
-        if (state.isRecording) {
-          stopAudioRecording();
-        } else {
-          startAudioRecording();
-        }
-      } else {
-        // In other panels, Spacebar opens voice assistant to speak command or capture voice note
-        toggleVoiceListening();
+    if (e.key === 'Escape') {
+      const voiceModal = document.getElementById('voice-input-modal');
+      if (voiceModal && !voiceModal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeVoiceAssistantModal(true);
       }
+      return;
+    }
+
+    if (e.code !== 'Space' || e.repeat) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || e.target?.isContentEditable) {
+      return;
+    }
+
+    e.preventDefault();
+    // If Ravi is in the Record panel (panel-memos), Spacebar toggles audio recording directly!
+    if (state.activeUserPanel === 'panel-memos') {
+      if (state.isRecording) {
+        stopAudioRecording();
+      } else {
+        startAudioRecording();
+      }
+    } else {
+      // In other panels, Spacebar opens voice assistant to speak command or capture voice note
+      toggleVoiceListening();
     }
   });
 
@@ -2681,7 +2692,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   // Wire Voice Modal Close Button
-  document.getElementById('btn-close-voice-modal')?.addEventListener('click', closeVoiceAssistantModal);
+  document.getElementById('btn-close-voice-modal')?.addEventListener('click', () => closeVoiceAssistantModal(true));
 
   // Wire Quick Voice Command Chips
   document.querySelectorAll('.btn-voice-chip').forEach(btn => {
