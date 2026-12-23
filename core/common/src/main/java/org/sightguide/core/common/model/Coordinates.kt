@@ -18,9 +18,13 @@ data class Coordinates(
      * High accuracy (< 5m) is suitable for sidewalk guidance;
      * Poor accuracy (> 20m) warrants caution in navigation prompts.
      */
+    val isValid: Boolean
+        get() = latitude.isFinite() && longitude.isFinite() &&
+            latitude in -90.0..90.0 && longitude in -180.0..180.0
+
     val accuracyQuality: AccuracyQuality
         get() = when {
-            accuracyMeters <= 0f -> AccuracyQuality.UNKNOWN
+            !accuracyMeters.isFinite() || accuracyMeters <= 0f -> AccuracyQuality.UNKNOWN
             accuracyMeters <= 5f -> AccuracyQuality.HIGH_SIDEWALK
             accuracyMeters <= 15f -> AccuracyQuality.MODERATE_STREET
             else -> AccuracyQuality.LOW_CAUTION
