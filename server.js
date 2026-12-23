@@ -2,7 +2,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_PORT = parseInt(process.env.PORT || '3000', 10);
+function resolvePort(rawPort = process.env.PORT) {
+  const parsed = Number.parseInt(String(rawPort ?? ''), 10);
+  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
+    return parsed;
+  }
+  return 3000;
+}
+
+const DEFAULT_PORT = resolvePort(process.env.PORT);
 const PUBLIC_DIR = path.join(__dirname, 'web');
 
 const MIME_TYPES = {
@@ -53,55 +61,82 @@ function createServer() {
         return;
       }
 
+      const serveFile = (filePath) => {
+        const ext = path.extname(filePath).toLowerCase();
+        const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
+        fs.readFile(filePath, (readErr, content) => {
+          if (readErr) {
+            const status = readErr.code === 'ENOENT' || readErr.code === 'ENOTDIR' ? 404 : 500;
+            res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end(status === 404 ? '404 Not Found' : '500 Internal Server Error');
+            return;
+          }
+
+          res.writeHead(200, {
+            'Content-Type': contentType,
+            'Content-Length': Buffer.byteLength(content),
+            'Cache-Control': 'no-cache'
+          });
+
+          if (req.method === 'HEAD') {
+            res.end();
+          } else {
+            res.end(content);
+          }
+        });
+      };
+
       if (stats.isDirectory()) {
         targetPath = path.join(targetPath, 'index.html');
+        fs.stat(targetPath, (idxErr, idxStats) => {
+          if (idxErr || !idxStats.isFile()) {
+            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('404 Not Found');
+            return;
+          }
+          serveFile(targetPath);
+        });
+        return;
       }
 
-      const ext = path.extname(targetPath).toLowerCase();
-      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+      if (!stats.isFile()) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('404 Not Found');
+        return;
+      }
 
-      fs.readFile(targetPath, (readErr, content) => {
-        if (readErr) {
-          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('500 Internal Server Error');
-          return;
-        }
-
-        res.writeHead(200, {
-          'Content-Type': contentType,
-          'Content-Length': Buffer.byteLength(content),
-          'Cache-Control': 'no-cache'
-        });
-
-        if (req.method === 'HEAD') {
-          res.end();
-        } else {
-          res.end(content);
-        }
-      });
+      serveFile(targetPath);
     });
   });
 }
 
-function start(port = DEFAULT_PORT) {
+function start(port = DEFAULT_PORT, retriesLeft = 20) {
+  const safePort = resolvePort(port);
   const server = createServer();
 
   server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      console.log(`Port ${port} is in use, trying port ${port + 1}...`);
-      start(port + 1);
+    if (err.code === 'EADDRINUSE' && retriesLeft > 0 && safePort < 65535) {
+      console.log(`Port ${safePort} is in use, trying port ${safePort + 1}...`);
+      start(safePort + 1, retriesLeft - 1);
     } else {
       console.error('Server error:', err);
     }
   });
 
-  server.listen(port, '0.0.0.0', () => {
+  server.listen(safePort, '0.0.0.0', () => {
     console.log(`\n==================================================`);
     console.log(`  🦯 SIGHTGUIDE Web Application is running!`);
-    console.log(`  Local URL:    http://localhost:${port}`);
-    console.log(`  Network URL:  http://127.0.0.1:${port}`);
+    console.log(`  Local URL:    http://localhost:${safePort}`);
+    console.log(`  Network URL:  http://127.0.0.1:${safePort}`);
     console.log(`==================================================\n`);
   });
+
+  return server;
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = { createServer, start, resolvePort, MIME_TYPES };
