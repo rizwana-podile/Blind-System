@@ -24,7 +24,7 @@ class AccessibilityServiceDetector(context: Context) {
             val runningServices = am.getEnabledAccessibilityServiceList(
                 AccessibilityServiceInfo.FEEDBACK_SPOKEN
             )
-            return runningServices.isNotEmpty() || am.isTouchExplorationEnabled
+            return !runningServices.isNullOrEmpty() || am.isTouchExplorationEnabled
         }
 
     /**
