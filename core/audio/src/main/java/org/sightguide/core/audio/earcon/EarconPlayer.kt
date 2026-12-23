@@ -24,36 +24,47 @@ class EarconPlayer {
     /**
      * Plays gentle ascending chime when voice recognition activates.
      */
+    val isAvailable: Boolean
+        get() = toneGenerator != null
+
+    private fun safeStartTone(toneType: Int, durationMs: Int) {
+        try {
+            toneGenerator?.startTone(toneType, durationMs)
+        } catch (e: RuntimeException) {
+            Log.w("EarconPlayer", "Failed to play earcon tone $toneType", e)
+        }
+    }
+
     fun playListeningStart() {
-        toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
+        safeStartTone(ToneGenerator.TONE_PROP_BEEP, 120)
     }
 
     /**
      * Plays crisp pleasant confirmation tone when a voice command is understood.
      */
     fun playCommandRecognized() {
-        toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 150)
+        safeStartTone(ToneGenerator.TONE_PROP_ACK, 150)
     }
 
     /**
      * Plays triumph chime when user arrives at their destination or waypoint.
      */
     fun playWaypointReached() {
-        toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 250)
+        safeStartTone(ToneGenerator.TONE_PROP_BEEP2, 250)
     }
 
     /**
      * Plays resonant warning tone when an obstacle or hazard is detected.
      */
     fun playHazardAlert() {
-        toneGenerator?.startTone(ToneGenerator.TONE_CDMA_ALERT_AUTOREDIAL_LITE, 300)
+        safeStartTone(ToneGenerator.TONE_CDMA_ALERT_AUTOREDIAL_LITE, 300)
     }
 
     /**
      * Plays soft affirmation chime when text/OCR is recognized and ready to read.
      */
     fun playOcrSuccess() {
-        toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT, 120)
+        safeStartTone(ToneGenerator.TONE_PROP_PROMPT, 120)
     }
 
     /**
