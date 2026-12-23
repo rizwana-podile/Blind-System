@@ -25,3 +25,11 @@ out/
 *.log
 *.hprof
 *.pyc
+
+# Node.js Web Platform
+node_modules/
+coverage/
+.env
+.env.local
+npm-debug.log*
+yarn-error.log*
