@@ -2553,3 +2553,10 @@ body.layout-dual #family-dashboard-container {
   border-color: var(--accent-yellow);
   transform: translateY(-1px);
 }
+/* High-contrast forced-colors compatibility */
+@media (forced-colors: active) {
+  button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
