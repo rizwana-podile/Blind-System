@@ -105,7 +105,7 @@ button {
   transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
 }
 
-button:focus-visible, input:focus-visible, select:focus-visible, [tabindex="0"]:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
@@ -2510,8 +2510,14 @@ body.layout-dual #family-dashboard-container {
   color: #FFFFFF;
 }
 
-.voice-modal-input:focus {
+.voice-modal-input:focus:not(:focus-visible) {
   outline: none;
+  border-color: var(--accent-yellow);
+}
+
+.voice-modal-input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
   border-color: var(--accent-yellow);
 }
 
@@ -2552,4 +2558,14 @@ body.layout-dual #family-dashboard-container {
   color: var(--accent-on-yellow);
   border-color: var(--accent-yellow);
   transform: translateY(-1px);
+}
+
+/* Respect user reduced-motion preferences (WCAG 2.2 AAA 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
