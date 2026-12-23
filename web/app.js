@@ -323,26 +323,37 @@ const earcons = {
 /* ==========================================================================
    2. HUMANIZED SPEECH SYNTHESIS ENGINE (Web Speech API)
    ========================================================================== */
-function speak(text, onEndCallback = null) {
-  if (!text) return;
-  state.lastSpokenText = text;
+function cancelSpeech() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+}
 
+function updateSpeechAnnouncers(text) {
+  state.lastSpokenText = text;
   const announcer = document.getElementById('live-announcer');
   if (announcer) announcer.textContent = text;
 
   const transcript = document.getElementById('voice-transcript-content');
   if (transcript) transcript.textContent = `"${text}"`;
+}
 
-  if (!('speechSynthesis' in window) || !state.isAudioEnabled) {
+function speak(text, onEndCallback = null) {
+  if (!text) return;
+  updateSpeechAnnouncers(text);
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.speechSynthesis || !state.isAudioEnabled) {
     if (onEndCallback) onEndCallback();
     return;
   }
 
   try {
-    window.speechSynthesis.cancel();
+    cancelSpeech();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = state.speechRate;
-    utterance.pitch = state.speechPitch;
+    const rate = Number.isFinite(state.speechRate) ? state.speechRate : 1.0;
+    const pitch = Number.isFinite(state.speechPitch) ? state.speechPitch : 1.0;
+    utterance.rate = Math.min(2.0, Math.max(0.5, rate));
+    utterance.pitch = Math.min(2.0, Math.max(0.5, pitch));
 
     const voices = window.speechSynthesis.getVoices();
     if (voices && voices.length > 0) {
@@ -782,7 +793,7 @@ function handleVoiceCommand(rawCmd) {
 
   // 12. Stop / Cancel
   if (cmd.includes("stop") || cmd.includes("cancel") || cmd.includes("pause") || cmd.includes("be quiet") || cmd.includes("shut up")) {
-    window.speechSynthesis.cancel();
+    cancelSpeech();
     if (state.isRecording) stopAudioRecording();
     if (state.isSosActive) cancelSosCountdown();
     if (state.activeCall.isInCall) endCurrentCall();
@@ -2314,14 +2325,19 @@ function readCurrentDocument() {
 }
 
 function pauseReader() {
-  if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.speechSynthesis) return;
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+    updateSpeechAnnouncers("Resumed document reading.");
+  } else if (window.speechSynthesis.speaking) {
     window.speechSynthesis.pause();
-    speak("Paused.");
+    // Avoid calling speak() here because speak() cancels active utterances and discards the paused position
+    updateSpeechAnnouncers("Paused document reading.");
   }
 }
 
 function stopReader() {
-  window.speechSynthesis.cancel();
+  cancelSpeech();
   speak("Stopped document reading.");
 }
 
@@ -2411,7 +2427,8 @@ function setDashboardMode(mode) {
 /* ==========================================================================
    13. INITIALIZATION & EVENT LISTENERS
    ========================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
   // 1. Audio Auto-Play Unlock Banner
   const audioBanner = document.getElementById('audio-start-banner');
   const btnActivateAudio = document.getElementById('btn-activate-audio');
@@ -2455,7 +2472,7 @@ window.addEventListener('DOMContentLoaded', () => {
       speak("Audio voice feedback enabled.");
     } else {
       if (soundBtn) soundBtn.innerHTML = '<span id="sound-icon">🔇</span> Voice: OFF';
-      window.speechSynthesis.cancel();
+      cancelSpeech();
     }
   });
 
@@ -2717,3 +2734,14 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
 });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    speak,
+    pauseReader,
+    stopReader,
+    cancelSpeech,
+    state
+  };
+}
