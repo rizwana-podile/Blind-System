@@ -864,9 +864,21 @@ function updateVoiceHeroUI() {
    4. TWO-WAY CALLING ENGINE (User <-> Family Synchronization)
    ========================================================================== */
 
+function clearCallIntervals() {
+  if (state.activeCall.timerInterval) {
+    clearInterval(state.activeCall.timerInterval);
+    state.activeCall.timerInterval = null;
+  }
+  if (state.incomingCall.ringtoneInterval) {
+    clearInterval(state.incomingCall.ringtoneInterval);
+    state.incomingCall.ringtoneInterval = null;
+  }
+}
+
 // Outgoing Call: Ravi calls a Family Member
 function initiateOutgoingCall(member) {
-  if (state.activeCall.isInCall) return;
+  if (!member || state.activeCall.isInCall) return;
+  clearCallIntervals();
   earcons.commandRecognized();
   speak(`Calling ${member.name}, ${member.relationship}...`);
 
@@ -877,6 +889,7 @@ function initiateOutgoingCall(member) {
 
   if (modal) modal.classList.remove('hidden');
   if (personEl) personEl.textContent = `${member.name} (${member.relationship})`;
+  if (timerEl) timerEl.textContent = '00:00';
 
   state.activeCall.isInCall = true;
   state.activeCall.otherParty = member;
@@ -901,7 +914,8 @@ function initiateOutgoingCall(member) {
 
 // Incoming Call: Family Member calls Ravi
 function initiateIncomingFamilyCall(member) {
-  if (state.activeCall.isInCall || state.incomingCall.isRinging) return;
+  if (!member || state.activeCall.isInCall || state.incomingCall.isRinging) return;
+  clearCallIntervals();
   state.incomingCall.isRinging = true;
   state.incomingCall.caller = member;
 
@@ -925,12 +939,14 @@ function initiateIncomingFamilyCall(member) {
 }
 
 function answerIncomingCall() {
-  clearInterval(state.incomingCall.ringtoneInterval);
+  if (!state.incomingCall.isRinging || !state.incomingCall.caller) return;
+  clearCallIntervals();
   const incModal = document.getElementById('user-incoming-call-modal');
   if (incModal) incModal.classList.add('hidden');
 
   const member = state.incomingCall.caller;
   state.incomingCall.isRinging = false;
+  state.incomingCall.caller = null;
 
   // Open Active Call
   const activeModal = document.getElementById('user-active-call-modal');
@@ -939,6 +955,7 @@ function answerIncomingCall() {
 
   if (activeModal) activeModal.classList.remove('hidden');
   if (personEl) personEl.textContent = `${member.name} (${member.relationship})`;
+  if (timerEl) timerEl.textContent = '00:00';
 
   state.activeCall.isInCall = true;
   state.activeCall.otherParty = member;
@@ -963,12 +980,14 @@ function answerIncomingCall() {
 }
 
 function declineIncomingCall() {
-  clearInterval(state.incomingCall.ringtoneInterval);
+  if (!state.incomingCall.isRinging || !state.incomingCall.caller) return;
+  clearCallIntervals();
   const incModal = document.getElementById('user-incoming-call-modal');
   if (incModal) incModal.classList.add('hidden');
 
   const member = state.incomingCall.caller;
   state.incomingCall.isRinging = false;
+  state.incomingCall.caller = null;
 
   speak(`Declined call from ${member.name}.`);
 
@@ -991,23 +1010,29 @@ function declineIncomingCall() {
 
 function endCurrentCall() {
   if (!state.activeCall.isInCall) return;
-  clearInterval(state.activeCall.timerInterval);
+  clearCallIntervals();
 
   const modal = document.getElementById('user-active-call-modal');
   if (modal) modal.classList.add('hidden');
 
   const member = state.activeCall.otherParty;
-  const durationSec = Math.round((Date.now() - state.activeCall.startTime) / 1000);
+  const durationSec = state.activeCall.startTime
+    ? Math.max(0, Math.round((Date.now() - state.activeCall.startTime) / 1000))
+    : 0;
   state.activeCall.isInCall = false;
+  state.activeCall.otherParty = null;
+  state.activeCall.startTime = null;
 
   speak(`Call ended. Duration: ${durationSec} seconds.`);
 
-  addFamilyNotification(
-    'info',
-    '📞',
-    `Call Completed (${durationSec}s)`,
-    `Call between Ravi and ${member.name} ended cleanly.`
-  );
+  if (member) {
+    addFamilyNotification(
+      'info',
+      '📞',
+      `Call Completed (${durationSec}s)`,
+      `Call between Ravi and ${member.name} ended cleanly.`
+    );
+  }
 }
 
 /* ==========================================================================
@@ -1991,9 +2016,21 @@ function renderFamilyVoiceNotes() {
 /* ==========================================================================
    8. EMERGENCY SOS & SAFETY ENGINE (Broadcast to ALL 4 Family Members)
    ========================================================================== */
+function clearSosIntervals() {
+  if (state.sosCountdownInterval) {
+    clearInterval(state.sosCountdownInterval);
+    state.sosCountdownInterval = null;
+  }
+  if (state.sosAlarmInterval) {
+    clearInterval(state.sosAlarmInterval);
+    state.sosAlarmInterval = null;
+  }
+}
+
 function startSosCountdown() {
   const now = Date.now();
   if (state.isSosActive || (now - state.lastSosTriggerTime < 3000)) return;
+  clearSosIntervals();
   state.isSosActive = true;
   state.lastSosTriggerTime = now;
   state.sosCountdownSeconds = 5;
@@ -2018,6 +2055,7 @@ function startSosCountdown() {
       speak(state.sosCountdownSeconds.toString());
     } else {
       clearInterval(state.sosCountdownInterval);
+      state.sosCountdownInterval = null;
       dispatchEmergencySosAlarm();
     }
   }, 1000);
@@ -2025,8 +2063,7 @@ function startSosCountdown() {
 
 function cancelSosCountdown() {
   if (!state.isSosActive) return;
-  clearInterval(state.sosCountdownInterval);
-  clearInterval(state.sosAlarmInterval);
+  clearSosIntervals();
   state.isSosActive = false;
 
   const card = document.getElementById('user-sos-countdown-card');
@@ -2088,7 +2125,7 @@ function dispatchEmergencySosAlarm() {
 }
 
 function acknowledgeFamilySos() {
-  clearInterval(state.sosAlarmInterval);
+  clearSosIntervals();
   const familyBanner = document.getElementById('family-sos-alert-banner');
   const familyBadge = document.getElementById('family-badge-alert');
   const userCard = document.getElementById('user-sos-countdown-card');
@@ -2411,7 +2448,8 @@ function setDashboardMode(mode) {
 /* ==========================================================================
    13. INITIALIZATION & EVENT LISTENERS
    ========================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
   // 1. Audio Auto-Play Unlock Banner
   const audioBanner = document.getElementById('audio-start-banner');
   const btnActivateAudio = document.getElementById('btn-activate-audio');
@@ -2717,3 +2755,18 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
 });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    startSosCountdown,
+    cancelSosCountdown,
+    acknowledgeFamilySos,
+    initiateOutgoingCall,
+    initiateIncomingFamilyCall,
+    answerIncomingCall,
+    declineIncomingCall,
+    endCurrentCall,
+    state
+  };
+}
