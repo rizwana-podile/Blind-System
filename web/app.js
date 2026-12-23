@@ -1181,13 +1181,19 @@ async function loadVisionNeuralModel() {
   }
 }
 
-function startVisionRenderLoop() {
-  if (state.cameraLoopInterval) clearInterval(state.cameraLoopInterval);
+let isAnalyzingFrame = false;
 
-  // Silent visual update loop (500ms): only renders overlays, NEVER speaks automatically
+function startVisionRenderLoop() {
+  if (state.cameraLoopInterval) {
+    clearInterval(state.cameraLoopInterval);
+    state.cameraLoopInterval = null;
+  }
+
+  // Silent visual update loop (600ms): only renders overlays, NEVER speaks automatically
   state.cameraLoopInterval = setInterval(async () => {
-    // Only update visual frame if user is viewing the camera panel
-    if (state.activeUserPanel === 'panel-camera') {
+    if (state.activeUserPanel !== 'panel-camera' || isAnalyzingFrame) return;
+    isAnalyzingFrame = true;
+    try {
       const detection = await analyzeCurrentCameraFrame();
       drawDetectionToCanvas(detection);
 
@@ -1200,13 +1206,21 @@ function startVisionRenderLoop() {
           speak(`${detection.name} detected clearly. ${detection.whatIsHappening}`);
         }
       }
+    } finally {
+      isAnalyzingFrame = false;
     }
   }, 600);
 
   // Initial silent frame draw
   setTimeout(async () => {
-    const initial = await analyzeCurrentCameraFrame();
-    drawDetectionToCanvas(initial);
+    if (isAnalyzingFrame) return;
+    isAnalyzingFrame = true;
+    try {
+      const initial = await analyzeCurrentCameraFrame();
+      drawDetectionToCanvas(initial);
+    } finally {
+      isAnalyzingFrame = false;
+    }
   }, 400);
 }
 
@@ -1320,11 +1334,12 @@ async function analyzeCurrentCameraFrame() {
 
 function drawDetectionToCanvas(detection) {
   const canvas = document.getElementById('camera-canvas');
-  if (!canvas) return;
+  if (!canvas || !detection) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  canvas.width = canvas.parentElement.clientWidth || 400;
-  canvas.height = canvas.parentElement.clientHeight || 240;
+  canvas.width = canvas.parentElement?.clientWidth || 400;
+  canvas.height = canvas.parentElement?.clientHeight || 240;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -2373,37 +2388,46 @@ function switchUserSubpanel(panelId) {
   if (target) target.classList.add('active');
 
   document.querySelectorAll('.feat-tile').forEach(t => {
-    t.classList.toggle('active', t.getAttribute('data-panel') === panelId);
+    const isMatch = t.getAttribute('data-panel') === panelId;
+    t.classList.toggle('active', isMatch);
+    t.setAttribute('aria-selected', isMatch ? 'true' : 'false');
   });
 
   if (panelId === 'panel-camera') {
     startVisionRenderLoop();
+  } else if (state.cameraLoopInterval) {
+    clearInterval(state.cameraLoopInterval);
+    state.cameraLoopInterval = null;
   }
 }
 
 function setDashboardMode(mode) {
   state.activeDashboard = mode;
-  document.body.className = document.body.className.replace(/layout-(single|family|dual)/g, '');
+  document.body.className = document.body.className.replace(/layout-(single|family|dual)/g, '').trim();
 
   const tabUser = document.getElementById('tab-user');
   const tabFam = document.getElementById('tab-family');
   const tabDual = document.getElementById('tab-dual');
 
-  tabUser?.classList.remove('active');
-  tabFam?.classList.remove('active');
-  tabDual?.classList.remove('active');
+  [tabUser, tabFam, tabDual].forEach(tab => {
+    tab?.classList.remove('active');
+    tab?.setAttribute('aria-selected', 'false');
+  });
 
   if (mode === 'user') {
     document.body.classList.add('layout-single');
     tabUser?.classList.add('active');
+    tabUser?.setAttribute('aria-selected', 'true');
     speak("Switched to Ravi's User Dashboard.");
   } else if (mode === 'family') {
     document.body.classList.add('layout-family');
     tabFam?.classList.add('active');
+    tabFam?.setAttribute('aria-selected', 'true');
     speak("Switched to Family Caregiver Dashboard.");
   } else if (mode === 'dual') {
     document.body.classList.add('layout-dual');
     tabDual?.classList.add('active');
+    tabDual?.setAttribute('aria-selected', 'true');
     speak("Dual side-by-side view enabled. Ravi and Family dashboards are both active.");
   }
 }
@@ -2411,7 +2435,8 @@ function setDashboardMode(mode) {
 /* ==========================================================================
    13. INITIALIZATION & EVENT LISTENERS
    ========================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
   // 1. Audio Auto-Play Unlock Banner
   const audioBanner = document.getElementById('audio-start-banner');
   const btnActivateAudio = document.getElementById('btn-activate-audio');
@@ -2717,3 +2742,13 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
 });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    switchUserSubpanel,
+    setDashboardMode,
+    drawDetectionToCanvas,
+    state
+  };
+}

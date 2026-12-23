@@ -98,7 +98,7 @@
           <span class="tab-label">Family Dashboard</span>
           <span class="tab-tag" id="family-badge-alert">Caregiver Center</span>
         </button>
-        <button id="tab-dual" class="switch-tab switch-tab-dual" role="tab" aria-selected="false" aria-label="Side-by-side Dual Mode">
+        <button id="tab-dual" class="switch-tab switch-tab-dual" role="tab" aria-selected="false" aria-controls="dashboards-grid" aria-label="Side-by-side Dual Mode">
           <span class="tab-icon">⚡</span>
           <span class="tab-label">Dual View</span>
           <span class="tab-tag">Live Demo</span>
@@ -158,37 +158,37 @@
         </div>
 
         <!-- User Action Hub Tabs (Tiles) - Fully Voice Activable for Ravi -->
-        <div class="user-features-nav" role="tablist">
-          <button class="feat-tile active" id="tile-navigate" data-panel="panel-navigate" aria-label="Navigate. Walking guidance and compass. Voice: 'turn on navigate route'">
+        <div class="user-features-nav" role="tablist" aria-label="User Assistive Features">
+          <button class="feat-tile active" id="tile-navigate" role="tab" aria-selected="true" aria-controls="panel-navigate" data-panel="panel-navigate" aria-label="Navigate. Walking guidance and compass. Voice: 'turn on navigate route'">
             <span class="feat-icon">🧭</span>
             <span class="feat-name">Navigate</span>
           </button>
-          <button class="feat-tile" id="tile-camera" data-panel="panel-camera" aria-label="Camera. Object identification and scene assistance. Voice: 'turn camera' or 'open camera'">
+          <button class="feat-tile" id="tile-camera" role="tab" aria-selected="false" aria-controls="panel-camera" data-panel="panel-camera" aria-label="Camera. Object identification and scene assistance. Voice: 'turn camera' or 'open camera'">
             <span class="feat-icon">📷</span>
             <span class="feat-name">Camera</span>
           </button>
-          <button class="feat-tile" id="tile-reader" data-panel="panel-reader" aria-label="Read. OCR text scanner for documents and medicine labels. Voice: 'read' or 'read document'">
+          <button class="feat-tile" id="tile-reader" role="tab" aria-selected="false" aria-controls="panel-reader" data-panel="panel-reader" aria-label="Read. OCR text scanner for documents and medicine labels. Voice: 'read' or 'read document'">
             <span class="feat-icon">📖</span>
             <span class="feat-name">Read</span>
           </button>
-          <button class="feat-tile" id="tile-nearby" data-panel="panel-nearby" aria-label="Nearby. Search amenities and get turn-by-turn routes. Voice: 'nearby' or 'hospital'">
+          <button class="feat-tile" id="tile-nearby" role="tab" aria-selected="false" aria-controls="panel-nearby" data-panel="panel-nearby" aria-label="Nearby. Search amenities and get turn-by-turn routes. Voice: 'nearby' or 'hospital'">
             <span class="feat-icon">🏥</span>
             <span class="feat-name">Nearby</span>
           </button>
-          <button class="feat-tile feat-tile-sos" id="tile-safety" data-panel="panel-safety" aria-label="Safety and Emergency SOS to all family. Voice: 'safety' or 'emergency' or 'help'">
+          <button class="feat-tile feat-tile-sos" id="tile-safety" role="tab" aria-selected="false" aria-controls="panel-safety" data-panel="panel-safety" aria-label="Safety and Emergency SOS to all family. Voice: 'safety' or 'emergency' or 'help'">
             <span class="feat-icon">🚨</span>
             <span class="feat-name">Safety</span>
           </button>
-          <button class="feat-tile" id="tile-memos" data-panel="panel-memos" aria-label="Record. Capture real audio and send to family. Voice: 'record' or 'voice note' or 'start recording'">
+          <button class="feat-tile" id="tile-memos" role="tab" aria-selected="false" aria-controls="panel-memos" data-panel="panel-memos" aria-label="Record. Capture real audio and send to family. Voice: 'record' or 'voice note' or 'start recording'">
             <span class="feat-icon">🎙️</span>
             <span class="feat-name">Record</span>
           </button>
-          <button class="feat-tile feat-tile-notif" id="tile-notifications" data-panel="panel-notifications" aria-label="Family Messages and incoming updates. Voice: 'family messages'">
+          <button class="feat-tile feat-tile-notif" id="tile-notifications" role="tab" aria-selected="false" aria-controls="panel-notifications" data-panel="panel-notifications" aria-label="Family Messages and incoming updates. Voice: 'family messages'">
             <span class="feat-icon">🔔</span>
             <span class="feat-name">Family Msg</span>
             <span class="tile-badge-num" id="tile-notif-count">2</span>
           </button>
-          <button class="feat-tile" id="tile-settings" data-panel="panel-settings" aria-label="Accessibility Settings. Voice: 'settings'">
+          <button class="feat-tile" id="tile-settings" role="tab" aria-selected="false" aria-controls="panel-settings" data-panel="panel-settings" aria-label="Accessibility Settings. Voice: 'settings'">
             <span class="feat-icon">⚙️</span>
             <span class="feat-name">Settings</span>
           </button>
@@ -786,7 +786,7 @@ BATCH: #AC-99214
   </div>
 
   <!-- 2. Active Connected Call Modal -->
-  <div id="user-active-call-modal" class="active-call-modal hidden" role="dialog" aria-modal="true">
+  <div id="user-active-call-modal" class="active-call-modal hidden" role="dialog" aria-modal="true" aria-labelledby="active-call-person">
     <div class="active-call-box">
       <div class="active-call-header">
         <div class="active-call-pulse-dot"></div>
